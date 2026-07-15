@@ -28,20 +28,66 @@ const db = mysql.createPool({
 const SK = process.env.PAYSTACK_SECRET_KEY;
 
 // Register
+// --- UPDATED REGISTRATION ROUTE ---
 app.post('/api/register', async (req, res) => {
-    const { gov_id, first_name, last_name, email, password, card_number } = req.body;
-    const [u] = await db.execute("INSERT INTO user (gov_id, first_name, last_name, email, password) VALUES (?,?,?,?,?)", [gov_id, first_name, last_name, email, password]);
-    await db.execute("INSERT INTO bus_card (user_id, card_number) VALUES (?,?)", [u.insertId, card_number]);
-    res.send("Done");
+    const { 
+        gov_id, first_name, last_name, physical_address, 
+        phone_number, email, password, card_number 
+    } = req.body;
+
+    try {
+        // Insert into 'user' table with the unified physical_address
+        const [userResult] = await db.execute(
+            `INSERT INTO user (gov_id, card_number, first_name, last_name, physical_address, phone_number, email, password) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [gov_id, card_number, first_name, last_name, physical_address, phone_number, email, password]
+        );
+
+        const userId = userResult.insertId;
+
+        // Create the associated bus card for balance tracking
+        await db.execute(
+            "INSERT INTO bus_card (user_id, card_number) VALUES (?, ?)", 
+            [userId, card_number]
+        );
+
+        res.json({ message: "Registration Successful" });
+    } catch (err) {
+        console.error("DATABASE ERROR:", err.message);
+        res.status(500).send(err.message);
+    }
 });
 
 // Login
+// --- UPDATED LOGIN ROUTE ---
 app.post('/api/login', async (req, res) => {
-    const [users] = await db.execute("SELECT * FROM user WHERE email = ? AND password = ?", [req.body.email, req.body.password]);
-    if (users.length > 0) {
-        const [cards] = await db.execute("SELECT * FROM bus_card WHERE user_id = ?", [users[0].id]);
-        res.json({ user: users[0], card: cards[0] });
-    } else { res.status(401).send("Fail"); }
+    const { identifier, password } = req.body; // 'identifier' can be ID or Card Number
+
+    try {
+        // Query to check if the identifier matches gov_id OR card_number
+        const query = `
+            SELECT u.*, c.card_number, c.balance 
+            FROM user u
+            JOIN bus_card c ON u.id = c.user_id
+            WHERE (u.gov_id = ? OR c.card_number = ?) 
+            AND u.password = ?
+        `;
+
+        const [results] = await db.execute(query, [identifier, identifier, password]);
+
+        if (results.length > 0) {
+            // Success: Send back user and card details
+            res.json({ 
+                user: { id: results[0].id, first_name: results[0].first_name, last_name: results[0].last_name, email: results[0].email },
+                card: { card_number: results[0].card_number, balance: results[0].balance }
+            });
+        } else {
+            res.status(401).send("Invalid ID/Card Number or Password");
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Server Error");
+    }
 });
 
 // Paystack Initialize

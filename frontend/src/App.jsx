@@ -6,40 +6,39 @@ export default function App() {
     const [user, setUser] = useState(null);
     const [card, setCard] = useState(null);
     const [amt, setAmt] = useState(0);
-    const [form, setForm] = useState({});
+    
+    // Initialize form with all fields from your DB schema
+    const [form, setForm] = useState({
+        gov_id: '', first_name: '', last_name: '',
+        email: '', phone_number: '', street_address: '',
+        city: '', postal_code: '', password: '', 
+        confirm_password: '', card_number: ''
+    });
+    
     const lock = useRef(false);
 
-    // 1. Check for session and Paystack reference on Page Load
     useEffect(() => {
-        // A. Check if user is already logged in (saved in browser memory)
         const savedSession = localStorage.getItem('tbs_session');
         if (savedSession) {
             const data = JSON.parse(savedSession);
             setUser(data.user);
             setCard(data.card);
             setScreen('landing');
-            
-            // If we are logged in, let's fetch the latest balance from the DB 
-            // just in case it changed while we were away
             fetchLatestBalance(data.card.card_number);
         }
 
-        // B. Check if we just returned from Paystack
         const ref = new URLSearchParams(window.location.search).get('reference');
         if (ref && !lock.current) {
             lock.current = true;
             axios.get(`http://localhost:5000/api/verify/${ref}`).then(() => {
                 alert("Top up successful!");
-                // Clear the URL reference so it doesn't verify again
                 window.history.replaceState({}, document.title, "/");
-                // Refresh data to show new balance
                 const session = JSON.parse(localStorage.getItem('tbs_session'));
                 if (session) fetchLatestBalance(session.card.card_number);
             });
         }
     }, []);
 
-    // Function to get the most recent balance from Aiven
     const fetchLatestBalance = async (cardNumber) => {
         try {
             const res = await axios.get(`http://localhost:5000/api/balance/${cardNumber}`);
@@ -49,13 +48,16 @@ export default function App() {
 
     const login = async () => {
         try {
-            const res = await axios.post('http://localhost:5000/api/login', form);
-            // 2. Save session to localStorage
+            // Identifier can be ID or Card Number as per your latest backend update
+            const res = await axios.post('http://localhost:5000/api/login', {
+                identifier: form.identifier,
+                password: form.password
+            });
             localStorage.setItem('tbs_session', JSON.stringify(res.data));
             setUser(res.data.user); 
             setCard(res.data.card); 
             setScreen('landing');
-        } catch { alert("Invalid login"); }
+        } catch { alert("Invalid Login Details"); }
     };
 
     const logout = () => {
@@ -64,9 +66,19 @@ export default function App() {
     };
 
     const register = async () => {
-        await axios.post('http://localhost:5000/api/register', form);
-        alert("Registered! Please login."); 
-        setScreen('login');
+        // Password Comparison Logic
+        if (form.password !== form.confirm_password) {
+            alert("Passwords do not match!");
+            return;
+        }
+
+        try {
+            await axios.post('http://localhost:5000/api/register', form);
+            alert("Registration Successful! Please login."); 
+            setScreen('login');
+        } catch (err) { 
+            alert("Registration failed: " + (err.response?.data || "Server error")); 
+        }
     };
 
     const pay = async () => {
@@ -78,37 +90,55 @@ export default function App() {
         window.location.href = res.data.authorization_url;
     };
 
+    // --- LOGIN SCREEN ---
     if (screen === 'login') return (
         <div>
+            <h1>Tshwane Bus Services</h1>
             <h2>Login</h2>
-            <input placeholder="Email" onChange={e => setForm({...form, email: e.target.value})} /><br/>
+            <p>Enter ID Number or Bus Card Number:</p>
+            <input placeholder="ID or Card Number" onChange={e => setForm({...form, identifier: e.target.value})} /><br/>
             <input type="password" placeholder="Password" onChange={e => setForm({...form, password: e.target.value})} /><br/>
             <button onClick={login}>Login</button>
-            <button onClick={() => setScreen('register')}>Go to Register</button>
+            <button onClick={() => setScreen('register')}>Register New Account</button>
         </div>
     );
 
-    if (screen === 'register') return (
-        <div>
-            <h2>Register</h2>
-            <input placeholder="Gov ID" onChange={e => setForm({...form, gov_id: e.target.value})} /><br/>
+    // --- REGISTER SCREEN (Updated with Address & Password Check) ---
+     if (screen === 'register') return (
+        <div style={{ padding: '20px', textAlign: 'center' }}>
+            <h2>Create TBS Account</h2>
+            
+            <input placeholder="ID Number (gov_id)" onChange={e => setForm({...form, gov_id: e.target.value})} /><br/>
             <input placeholder="First Name" onChange={e => setForm({...form, first_name: e.target.value})} /><br/>
             <input placeholder="Last Name" onChange={e => setForm({...form, last_name: e.target.value})} /><br/>
-            <input placeholder="Email" onChange={e => setForm({...form, email: e.target.value})} /><br/>
+            
+            {/* Unified Physical Address Field */}
+            <input 
+                placeholder="Full Physical Address" 
+                style={{width: '250px'}}
+                onChange={e => setForm({...form, physical_address: e.target.value})} 
+            /><br/>
+
+            <input placeholder="Phone Number" onChange={e => setForm({...form, phone_number: e.target.value})} /><br/>
+            <input placeholder="Email Address" onChange={e => setForm({...form, email: e.target.value})} /><br/>
             <input placeholder="Password" type="password" onChange={e => setForm({...form, password: e.target.value})} /><br/>
+            <input placeholder="Confirm Password" type="password" onChange={e => setForm({...form, confirm_password: e.target.value})} /><br/>
             <input placeholder="Bus Card Number" onChange={e => setForm({...form, card_number: e.target.value})} /><br/>
-            <button onClick={register}>Register</button>
+            
+            <button onClick={register}>Register Account</button>
             <button onClick={() => setScreen('login')}>Back to Login</button>
         </div>
     );
 
-    if (screen === 'landing') return (
+
+    // --- LANDING / DASHBOARD ---
+    if (screen === 'landing' && user) return (
         <div>
             <h2>Welcome, {user.first_name} {user.last_name}</h2>
             <p>Bus Card Number: {card.card_number}</p>
             <p style={{fontSize: '24px', fontWeight: 'bold'}}>Current Balance: R {card.balance}</p>
             <hr/>
-            <input type="number" placeholder="Amount" onChange={e => setAmt(e.target.value)} />
+            <input type="number" placeholder="Enter Amount" onChange={e => setAmt(e.target.value)} />
             <button onClick={pay}>Top Up Now</button>
             <button onClick={logout}>Logout</button>
         </div>
