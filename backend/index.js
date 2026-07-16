@@ -122,4 +122,24 @@ app.get('/api/balance/:cardNumber', async (req, res) => {
     } catch (err) { res.status(500).send(err.message); }
 });
 
+// --- CHANGE PASSWORD ROUTE ---
+app.post('/api/change-password', async (req, res) => {
+    const { userId, currentPassword, newPassword } = req.body;
+
+    try {
+        // 1. Check if the current password matches what is in the database
+        const [rows] = await db.execute("SELECT password FROM user WHERE id = ?", [userId]);
+        
+        if (rows.length === 0 || rows[0].password !== currentPassword) {
+            return res.status(400).send("Current password is incorrect");
+        }
+
+        // 2. If correct, update to the new password
+        await db.execute("UPDATE user SET password = ? WHERE id = ?", [newPassword, userId]);
+        res.send("Success");
+    } catch (err) {
+        res.status(500).send(err.message);
+    }
+});
+
 app.listen(5000, () => console.log("Server on 5000"));

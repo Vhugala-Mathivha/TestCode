@@ -6,13 +6,15 @@ export default function App() {
     const [user, setUser] = useState(null);
     const [card, setCard] = useState(null);
     const [amt, setAmt] = useState(0);
+    const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
     
-    // Initialize form with all fields from your DB schema
     const [form, setForm] = useState({
         gov_id: '', first_name: '', last_name: '',
-        email: '', phone_number: '', street_address: '',
-        city: '', postal_code: '', password: '', 
-        confirm_password: '', card_number: ''
+        email: '', phone_number: '', physical_address: '',
+        password: '', confirm_password: '', card_number: ''
     });
     
     const lock = useRef(false);
@@ -48,7 +50,6 @@ export default function App() {
 
     const login = async () => {
         try {
-            // Identifier can be ID or Card Number as per your latest backend update
             const res = await axios.post('http://localhost:5000/api/login', {
                 identifier: form.identifier,
                 password: form.password
@@ -62,23 +63,28 @@ export default function App() {
 
     const logout = () => {
         localStorage.removeItem('tbs_session');
-        window.location.href = "/";
+        window.location.reload();
     };
 
     const register = async () => {
-        // Password Comparison Logic
+
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // 2. Validate Email
+        if (!emailPattern.test(form.email)) {
+            alert("Please enter a valid email address (e.g. name@gmail.com)");
+            return;
+        }
+
         if (form.password !== form.confirm_password) {
             alert("Passwords do not match!");
             return;
         }
-
         try {
             await axios.post('http://localhost:5000/api/register', form);
-            alert("Registration Successful! Please login."); 
+            alert("Registered successfully!");
             setScreen('login');
-        } catch (err) { 
-            alert("Registration failed: " + (err.response?.data || "Server error")); 
-        }
+        } catch (err) { alert("Registration failed"); }
     };
 
     const pay = async () => {
@@ -90,12 +96,43 @@ export default function App() {
         window.location.href = res.data.authorization_url;
     };
 
-    // --- LOGIN SCREEN ---
+    // --- MOVED UP: Change Password Logic ---
+    const handleChangePassword = async () => {
+    // Basic Validations
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+        return alert("Please fill in all fields");
+    }
+    if (newPassword !== confirmNewPassword) {
+        return alert("New passwords do not match");
+    }
+    if (newPassword.length < 6) {
+        return alert("New password must be at least 6 characters");
+    }
+
+    try {
+        await axios.post('http://localhost:5000/api/change-password', {
+            userId: user.id,
+            currentPassword: currentPassword,
+            newPassword: newPassword
+        });
+        alert("Password updated successfully!");
+        
+        // Reset and close
+        setIsChangingPassword(false);
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+    } catch (err) {
+        alert(err.response?.data || "Error updating password");
+    }
+};
+
+    // --- UI SCREENS ---
+
     if (screen === 'login') return (
         <div>
             <h1>Tshwane Bus Services</h1>
             <h2>Login</h2>
-            <p>Enter ID Number or Bus Card Number:</p>
             <input placeholder="ID or Card Number" onChange={e => setForm({...form, identifier: e.target.value})} /><br/>
             <input type="password" placeholder="Password" onChange={e => setForm({...form, password: e.target.value})} /><br/>
             <button onClick={login}>Login</button>
@@ -103,44 +140,62 @@ export default function App() {
         </div>
     );
 
-    // --- REGISTER SCREEN (Updated with Address & Password Check) ---
-     if (screen === 'register') return (
-        <div style={{ padding: '20px', textAlign: 'center' }}>
+    if (screen === 'register') return (
+        <div>
             <h2>Create TBS Account</h2>
-            
-            <input placeholder="ID Number (gov_id)" onChange={e => setForm({...form, gov_id: e.target.value})} /><br/>
+            <input placeholder="ID Number" onChange={e => setForm({...form, gov_id: e.target.value})} /><br/>
             <input placeholder="First Name" onChange={e => setForm({...form, first_name: e.target.value})} /><br/>
             <input placeholder="Last Name" onChange={e => setForm({...form, last_name: e.target.value})} /><br/>
-            
-            {/* Unified Physical Address Field */}
-            <input 
-                placeholder="Full Physical Address" 
-                style={{width: '250px'}}
-                onChange={e => setForm({...form, physical_address: e.target.value})} 
-            /><br/>
-
-            <input placeholder="Phone Number" onChange={e => setForm({...form, phone_number: e.target.value})} /><br/>
-            <input placeholder="Email Address" onChange={e => setForm({...form, email: e.target.value})} /><br/>
+            <input placeholder="Full Physical Address" onChange={e => setForm({...form, physical_address: e.target.value})} /><br/>
+            <input placeholder="Phone" onChange={e => setForm({...form, phone_number: e.target.value})} /><br/>
+            <input placeholder="Email" onChange={e => setForm({...form, email: e.target.value})} /><br/>
             <input placeholder="Password" type="password" onChange={e => setForm({...form, password: e.target.value})} /><br/>
             <input placeholder="Confirm Password" type="password" onChange={e => setForm({...form, confirm_password: e.target.value})} /><br/>
             <input placeholder="Bus Card Number" onChange={e => setForm({...form, card_number: e.target.value})} /><br/>
-            
-            <button onClick={register}>Register Account</button>
-            <button onClick={() => setScreen('login')}>Back to Login</button>
+            <button onClick={register}>Register</button>
+            <button onClick={() => setScreen('login')}>Back</button>
         </div>
     );
 
+   if (screen === 'landing' && user) return (
+    <div>
+        <h2>Welcome, {user.first_name} {user.last_name}</h2>
+        <p>Bus Card Number: {card.card_number}</p>
+        <p>Current Balance: R {card.balance}</p>
+        <hr/>
+        
+        <input type="number" placeholder="Enter Amount" onChange={e => setAmt(e.target.value)} />
+        <button onClick={pay}>Top Up Now</button>
+        
+        <hr/>
+        
+        {isChangingPassword ? (
+            <div>
+                <h3>Change Password</h3>
+                <input 
+                    type="password" 
+                    placeholder="Current Password" 
+                    onChange={e => setCurrentPassword(e.target.value)} 
+                /><br/>
+                <input 
+                    type="password" 
+                    placeholder="New Password" 
+                    onChange={e => setNewPassword(e.target.value)} 
+                /><br/>
+                <input 
+                    type="password" 
+                    placeholder="Confirm New Password" 
+                    onChange={e => setConfirmNewPassword(e.target.value)} 
+                /><br/>
+                
+                <button onClick={handleChangePassword}>Save New Password</button>
+                <button onClick={() => setIsChangingPassword(false)}>Cancel</button>
+            </div>
+        ) : (
+            <button onClick={() => setIsChangingPassword(true)}>Change Password</button>
+        )}
 
-    // --- LANDING / DASHBOARD ---
-    if (screen === 'landing' && user) return (
-        <div>
-            <h2>Welcome, {user.first_name} {user.last_name}</h2>
-            <p>Bus Card Number: {card.card_number}</p>
-            <p style={{fontSize: '24px', fontWeight: 'bold'}}>Current Balance: R {card.balance}</p>
-            <hr/>
-            <input type="number" placeholder="Enter Amount" onChange={e => setAmt(e.target.value)} />
-            <button onClick={pay}>Top Up Now</button>
-            <button onClick={logout}>Logout</button>
-        </div>
-    );
+        <button onClick={logout}>Logout</button>
+    </div>
+);
 }
