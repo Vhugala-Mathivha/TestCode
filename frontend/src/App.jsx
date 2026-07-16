@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import busPhoto from './assets/bus-top.jpeg';
+import tshwaneLogo from './assets/tshwane-logo.jpeg';
 import axios from 'axios';
+import './App.css';
 
 export default function App() {
     const [screen, setScreen] = useState('login'); 
@@ -157,45 +160,54 @@ export default function App() {
         </div>
     );
 
-   if (screen === 'landing' && user) return (
-    <div>
-        <h2>Welcome, {user.first_name} {user.last_name}</h2>
-        <p>Bus Card Number: {card.card_number}</p>
-        <p>Current Balance: R {card.balance}</p>
-        <hr/>
-        
-        <input type="number" placeholder="Enter Amount" onChange={e => setAmt(e.target.value)} />
-        <button onClick={pay}>Top Up Now</button>
-        
-        <hr/>
-        
-        {isChangingPassword ? (
-            <div>
-                <h3>Change Password</h3>
-                <input 
-                    type="password" 
-                    placeholder="Current Password" 
-                    onChange={e => setCurrentPassword(e.target.value)} 
-                /><br/>
-                <input 
-                    type="password" 
-                    placeholder="New Password" 
-                    onChange={e => setNewPassword(e.target.value)} 
-                /><br/>
-                <input 
-                    type="password" 
-                    placeholder="Confirm New Password" 
-                    onChange={e => setConfirmNewPassword(e.target.value)} 
-                /><br/>
-                
-                <button onClick={handleChangePassword}>Save New Password</button>
-                <button onClick={() => setIsChangingPassword(false)}>Cancel</button>
-            </div>
-        ) : (
-            <button onClick={() => setIsChangingPassword(true)}>Change Password</button>
-        )}
+   // ... (Keep your imports and logic at the top the same)
 
-        <button onClick={logout}>Logout</button>
+if (screen === 'landing' && user) return (
+    <div className="home">
+        {/* TOP HEADER: Logo and Bus Photo */}
+        <header className="top-header">
+            <div className="logo-section">
+                <img src={tshwaneLogo} className="tshwane-logo" alt="Logo" />
+            </div>
+            <img src={busPhoto} className="bus-photo" alt="Bus" />
+        </header>
+
+        {/* GREEN HERO: With Jagged/Torn Top Edge */}
+        <section className="hero">
+            <div className="hero-inner">
+                {/* BUS ICON */}
+                <svg className="bus-icon-front" viewBox="0 0 24 24" fill="white">
+                    <path d="M18 11h-1V8h1v3m-7-3h1v3h-1V8m10 4.5V19c0 .55-.45 1-1 1h-1c-.55 0-1-.45-1-1v-1H7v1c0 .55-.45 1-1 1H5c-.55 0-1-.45-1-1v-6.5C4 8.22 7.22 5 11.17 5H12c4 0 7.5 3.22 7.5 7.5M7.5 15c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5S9.83 13.5 9 13.5s-1.5.67-1.5 1.5m7.5 1.5c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5-1.5.67-1.5 1.5.67 1.5 1.5 1.5M16 8H8v3h8V8z"/>
+                </svg>
+                
+                <h2 className="hero-title">Tshwane</h2>
+                <h3 className="hero-subtitle">Bus Service</h3>
+                
+                <h1 className="greeting">greetings, {user.first_name.toLowerCase()}!</h1>
+                <p className="welcome-message">Welcome back! Ready for your next journey?</p>
+            </div>
+
+            {/* SKYLINE SILHOUETTE BEHIND GREEN */}
+            <svg className="city-skyline hero-skyline" viewBox="0 0 1000 100" preserveAspectRatio="none">
+                <path d="M0 100V80h20V60h30v20h20V50h40v50h30V70h20v30h40V40h50v60h20V80h30v20h20V50h40v50h30V70h20v30h40V40h50v60z" />
+            </svg>
+        </section>
+
+        {/* BALANCE CARD & BUTTONS */}
+        <div className="content">
+            <div className="balance-card">
+                <p className="balance-label">Available balance</p>
+                <h2 className="balance-amount">R {card.balance}</h2>
+                <hr />
+                <p className="last-updated">Last updated: Today</p>
+            </div>
+
+            <div className="button-group">
+                <input type="number" placeholder="Enter Amount" className="tbs-input" onChange={e => setAmt(e.target.value)} />
+                <button className="btn btn-load" onClick={pay}>Load Funds</button>
+                <button className="btn btn-logout" onClick={logout}>Logout</button>
+            </div>
+        </div>
     </div>
 );
 }

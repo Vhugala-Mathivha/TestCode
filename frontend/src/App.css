@@ -1,0 +1,236 @@
+/* App.css - Full Replication of Tshwane Bus Service Design */
+
+:root {
+  --tbs-gray: #6d6f6d;      /* The dark gray base */
+  --tbs-hero-green: #378f3d; /* Main green section */
+  --tbs-card-green: #438948; /* Balance card green */
+  --tbs-btn-logout: #1f8e30; /* Logout button green */
+  --tbs-white: #ffffff;
+}
+
+body {
+  margin: 0;
+  background-color: var(--tbs-gray); /* Background for the skyline areas */
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 500px; /* Centered mobile view */
+  margin: 0 auto;
+  position: relative;
+}
+
+/* --- TOP HEADER (Logo & Bus Photo) --- */
+.top-header {
+  position: relative;
+  height: 200px;
+  background: white;
+  overflow: hidden;
+}
+
+.logo-section {
+  position: absolute;
+  top: -30px;
+  left: -30px;
+  width: 150px;
+  height: 150px;
+  background: white;
+  border-radius: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 2px 2px 15px rgba(0,0,0,0.1);
+}
+
+.tshwane-logo {
+  width: 85px;
+  margin-top: 25px;
+  margin-left: 25px;
+  object-fit: contain;
+}
+
+.bus-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+/* --- GREEN HERO SECTION --- */
+.hero {
+  background-color: var(--tbs-hero-green);
+  position: relative;
+  z-index: 5;
+  margin-top: -35px; /* Overlaps the bus photo */
+  padding: 60px 20px 80px;
+  text-align: center;
+  /* THE JAGGED TORN EDGE */
+  clip-path: polygon(0 8%, 4% 1%, 9% 7%, 16% 0%, 22% 8%, 28% 2%, 36% 9%, 45% 2%, 52% 7%, 60% 0%, 69% 9%, 76% 2%, 84% 8%, 93% 1%, 100% 7%, 100% 100%, 0 100%);
+  /* THE CURVED BOTTOM */
+  border-radius: 0 0 50% 50% / 0 0 15% 15%;
+}
+
+.bus-icon-front {
+  width: 120px;
+  height: auto;
+  margin-bottom: 10px;
+}
+
+.hero-title {
+  color: white;
+  font-size: 2.8rem;
+  font-weight: 800;
+  margin: 0;
+  line-height: 1;
+}
+
+.hero-subtitle {
+  color: white;
+  font-size: 1.6rem;
+  font-weight: 400;
+  margin: 5px 0 0;
+  opacity: 0.95;
+}
+
+.greeting {
+  color: white;
+  font-size: 4.5rem;
+  font-weight: 900;
+  font-style: italic;
+  margin: 35px 0 5px;
+  text-transform: lowercase;
+  letter-spacing: -2px;
+}
+
+.welcome-message {
+  color: #000000; /* Distinct black text from design */
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin: 0 auto;
+  max-width: 280px;
+  line-height: 1.2;
+}
+
+/* --- BALANCE CARD SECTION --- */
+.content {
+  padding: 0 25px 50px;
+  margin-top: -40px; /* Pulls content up into the hero curve */
+  position: relative;
+  z-index: 10;
+}
+
+.balance-card {
+  background-color: var(--tbs-card-green);
+  border-radius: 50px;
+  padding: 35px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  margin-bottom: 40px;
+}
+
+.wallet-icon {
+  width: 50px;
+  height: 50px;
+  margin-bottom: 20px;
+  opacity: 0.8;
+}
+
+.balance-label {
+  font-size: 1.5rem;
+  font-weight: 400;
+  margin: 0 0 10px;
+}
+
+.balance-amount {
+  font-size: 4rem;
+  font-weight: 800;
+  margin: 0 0 5px;
+}
+
+.balance-card hr {
+  border: none;
+  border-top: 3px solid rgba(255, 255, 255, 0.6);
+  margin: 15px 0;
+  width: 100%;
+}
+
+.last-updated {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #112715; /* Dark forest green text */
+}
+
+/* The faint bus watermark inside the card */
+.bus-watermark {
+  position: absolute;
+  right: -30px;
+  bottom: -20px;
+  width: 220px;
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+/* --- BUTTONS & INPUT --- */
+.tbs-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px;
+  border-radius: 40px;
+  border: none;
+  background: white;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.btn-load {
+  width: 100%;
+  padding: 18px;
+  border-radius: 40px;
+  border: none;
+  background-color: var(--tbs-hero-green);
+  color: #112715;
+  font-size: 1.4rem;
+  font-weight: 800;
+  cursor: pointer;
+  margin-bottom: 30px;
+}
+
+.btn-logout {
+  width: 80%;
+  display: block;
+  margin: 0 auto;
+  padding: 20px;
+  border-radius: 40px;
+  border: none;
+  background-color: var(--tbs-btn-logout);
+  color: white;
+  font-size: 1.8rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/* --- SKYLINE SILHOUETTES --- */
+.city-skyline {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  fill: rgba(0, 0, 0, 0.12); /* Subtle silhouette */
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Animation for buttons */
+.btn-load:active, .btn-logout:active {
+  transform: scale(0.98);
+}
